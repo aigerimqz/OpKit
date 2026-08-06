@@ -13,22 +13,16 @@ export class TasksService {
   }
 
   async findOne(userId: string, id: string) {
-      const task = await this.prisma.task.findUnique({
-        where: { id },
-      });
+    const task = await this.prisma.task.findUnique({ where: { id } });
+    if (!task) throw new NotFoundException('Task not found');
+    if (task.userId !== userId) throw new ForbiddenException();
+    return task;
+  }
 
-      if (!task) {
-        throw new NotFoundException('Task not found');
-      }
-
-      if (task.userId !== userId) {
-        throw new ForbiddenException();
-      }
-
-      return task;
-    }
-  create(userId: string, dto: CreateTaskDto) {
-    return this.prisma.task.create({ data: { ...dto, userId } });
+  async create(userId: string, dto: CreateTaskDto) {
+    const task = await this.prisma.task.create({ data: { ...dto, userId } });
+    this.gateway.emitTaskCreated(task);
+    return task;
   }
 
   async update(userId: string, id: string, dto: UpdateTaskDto) {
@@ -46,6 +40,8 @@ export class TasksService {
     if (!task) throw new NotFoundException('Task not found');
     if (task.userId !== userId) throw new ForbiddenException();
 
-    return this.prisma.task.delete({ where: { id } });
+    const deleted = await this.prisma.task.delete({ where: { id } });
+    this.gateway.emitTaskDeleted(id);
+    return deleted;
   }
 }

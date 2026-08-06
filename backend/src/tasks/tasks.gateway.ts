@@ -13,4 +13,11 @@ export class TasksGateway {
       timestamp: new Date().toISOString(),
     });
   }
+  emitTaskCreated(task: unknown) {
+    this.server.emit('taskCreated', task);
+    }
+
+  emitTaskDeleted(id: string) {
+    this.server.emit('taskDeleted', { id, timestamp: new Date().toISOString() });
+  }
 }

@@ -23,9 +23,19 @@ export default function TaskList({ reloadKey }: Props) {
 
   useEffect(() => {
     const socket = io('http://localhost:3000');
+
     socket.on('taskUpdated', (event: { id: string; status: TaskStatus }) => {
       setTasks((prev) => prev.map((t) => (t.id === event.id ? { ...t, status: event.status } : t)));
     });
+
+    socket.on('taskCreated', (task: Task) => {
+      setTasks((prev) => (prev.some((t) => t.id === task.id) ? prev : [...prev, task]));
+    });
+
+    socket.on('taskDeleted', (event: { id: string }) => {
+      setTasks((prev) => prev.filter((t) => t.id !== event.id));
+    });
+
     return () => {
       socket.disconnect();
     };
